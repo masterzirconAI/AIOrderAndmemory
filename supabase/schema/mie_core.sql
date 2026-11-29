@@ -411,11 +411,8 @@ drop policy if exists mie_jobs_insert on public.mie_jobs;
 create policy mie_jobs_insert on public.mie_jobs
 for insert to authenticated
 with check (created_by = (select auth.uid()) and mie_private.has_tenant_role(tenant_id, array['owner', 'admin', 'editor']));
-drop policy if exists mie_jobs_update on public.mie_jobs;
-create policy mie_jobs_update on public.mie_jobs
-for update to authenticated
-using (mie_private.has_tenant_role(tenant_id, array['owner', 'admin', 'editor']))
-with check (mie_private.has_tenant_role(tenant_id, array['owner', 'admin', 'editor']));
+-- No user-facing UPDATE policy: job state transitions are reserved for
+-- the trusted worker service. The API currently exposes read/create only.
 drop policy if exists mie_jobs_delete on public.mie_jobs;
 create policy mie_jobs_delete on public.mie_jobs
 for delete to authenticated using (mie_private.has_tenant_role(tenant_id, array['owner', 'admin']));
