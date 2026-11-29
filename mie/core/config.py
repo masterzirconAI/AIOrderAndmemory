@@ -28,7 +28,12 @@ class Settings(BaseSettings):
 
     @property
     def supabase_configured(self) -> bool:
-        return bool(self.supabase_url and self.supabase_publishable_key)
+        key = (
+            self.supabase_publishable_key.get_secret_value().strip()
+            if self.supabase_publishable_key is not None
+            else ""
+        )
+        return bool((self.supabase_url or "").strip() and key)
 
 
 settings = Settings()

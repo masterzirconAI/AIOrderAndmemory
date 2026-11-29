@@ -43,14 +43,20 @@ class SupabaseGateway:
 
 
 async def create_supabase_gateway() -> SupabaseGateway | None:
-    if not settings.supabase_url and not settings.supabase_publishable_key:
+    project_url = (settings.supabase_url or "").strip()
+    publishable_key = (
+        settings.supabase_publishable_key.get_secret_value().strip()
+        if settings.supabase_publishable_key is not None
+        else ""
+    )
+    if not project_url and not publishable_key:
         return None
-    if not settings.supabase_url or not settings.supabase_publishable_key:
+    if not project_url or not publishable_key:
         raise RuntimeError(
             "Configure both SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, or leave both empty."
         )
     return SupabaseGateway(
-        project_url=settings.supabase_url,
-        publishable_key=settings.supabase_publishable_key.get_secret_value(),
+        project_url=project_url,
+        publishable_key=publishable_key,
         timeout_seconds=settings.supabase_request_timeout_seconds,
     )
