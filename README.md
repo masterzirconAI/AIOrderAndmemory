@@ -1,23 +1,23 @@
 # MIE — Memory Intelligence Engine
 
-**Powered by ZirconAI** · Version 0.1.0 · Foundation prototype
+**Powered by ZirconAI** · Version **1.0.0** · DEV release
 
 MIE is a provider-agnostic memory, context and multi-agent orchestration engine. It is designed to ingest information from documents and external APIs, prepare reusable knowledge, dispatch compact context to AI assistants, and govern cost before execution.
 
 > Read once. Understand deeply. Remember intelligently. Retrieve efficiently.
 
-## Status
+## Release status
 
-This repository contains an initial engineering foundation, not a production SaaS. Durable persistence, live provider adapters, authentication, document parsing/OCR, MCP transport, billing and tenant isolation remain roadmap items.
+**V1.0.0 DEV is a developer foundation release, not a production SaaS.** It provides the initial FastAPI service, provider catalogue, cost-aware routing policy, document fingerprinting and knowledge capsule model. Persistent storage, real provider adapters, authentication, document parsing/OCR, MCP transport, billing and tenant isolation remain follow-up development.
 
-## Included in this foundation
+## Included
 
 - FastAPI application with health and provider-catalog endpoints.
 - Provider registry with capability and pricing metadata.
 - Cost-aware provider selection with a per-task budget guard.
 - SHA-256 document fingerprinting.
 - Knowledge capsule schema with source provenance.
-- Starter automated tests and GitHub Actions CI.
+- Starter automated tests and GitHub Actions CI (configured on DEV).
 
 ## Architecture
 
@@ -42,7 +42,7 @@ Requirements: Python 3.11+
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate
+# Windows: .venv\\Scripts\\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
 uvicorn mie.main:app --reload
