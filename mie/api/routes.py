@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
@@ -20,7 +22,7 @@ async def list_providers():
 
 
 @router.get("/auth/me")
-async def auth_me(current_user: dict = Depends(get_current_user)):
+async def auth_me(current_user: Annotated[dict, Depends(get_current_user)]):
     return current_user
 
 
