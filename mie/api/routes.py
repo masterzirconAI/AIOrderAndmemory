@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from mie.auth.dependencies import get_current_user
 from mie.core.models import TaskRequest
 from mie.documents.fingerprint import content_sha256
 from mie.orchestrator.engine import engine
@@ -16,6 +17,11 @@ class FingerprintRequest(BaseModel):
 @router.get("/providers")
 async def list_providers():
     return {"items": [provider.model_dump() for provider in registry.list()]}
+
+
+@router.get("/auth/me")
+async def auth_me(current_user: dict = Depends(get_current_user)):
+    return current_user
 
 
 @router.post("/route/plan")
