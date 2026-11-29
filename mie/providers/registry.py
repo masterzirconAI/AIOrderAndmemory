@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from mie.providers.models import Provider
 
 
