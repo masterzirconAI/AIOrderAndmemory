@@ -6,23 +6,23 @@ from mie.core.config import settings
 
 
 class SupabaseGateway:
-    """Minimal Supabase Auth/Data API gateway using a publishable key and user JWTs.
+    """Minimal Supabase Auth gateway using a publishable key and user JWTs.
 
-    User-scoped requests must forward the caller's access token so Postgres RLS
-    evaluates the end-user identity. A privileged secret/service-role key is
-    intentionally not used by this gateway.
+    User-scoped database operations must forward the caller's access token so
+    Postgres RLS evaluates the end-user identity. A privileged service-role
+    key is intentionally not used by this gateway.
     """
 
     def __init__(self, project_url: str, publishable_key: str, timeout_seconds: int = 15):
         self._client = httpx.AsyncClient(
-            base_url=f"{project_url.rstrip('/')}/auth/v1",
+            base_url=project_url.rstrip("/"),
             headers={"apikey": publishable_key, "Accept": "application/json"},
             timeout=timeout_seconds,
         )
 
     async def get_user(self, access_token: str) -> dict | None:
         response = await self._client.get(
-            "/user",
+            "/auth/v1/user",
             headers={"Authorization": f"Bearer {access_token}"},
         )
         if response.status_code in (401, 403):

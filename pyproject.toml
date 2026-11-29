@@ -21,6 +21,10 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8.3,<9", "ruff>=0.6,<1"]
 
+[tool.setuptools.packages.find]
+include = ["mie*"]
+exclude = ["tests*", "supabase*"]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
