@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zirconai-mie"
-version = "0.1.0"
+version = "1.0.0"
 description = "Memory Intelligence Engine - provider-agnostic memory, context and multi-agent orchestration"
 readme = "README.md"
 requires-python = ">=3.11"
