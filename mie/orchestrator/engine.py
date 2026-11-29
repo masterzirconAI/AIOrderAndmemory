@@ -2,7 +2,6 @@ import asyncio
 from uuid import uuid4
 
 from mie.core.models import (
-    ExecutionMode,
     OrchestrationResponse,
     TaskRequest,
     TaskResult,
@@ -39,37 +38,54 @@ class OrchestrationEngine:
             "within_budget": decision.provider is not None,
         }
 
-    async def execute(self, request: TaskRequest, *, allow_paid: bool = False) -> OrchestrationResponse:
+    async def execute(
+        self, request: TaskRequest, *, allow_paid: bool = False
+    ) -> OrchestrationResponse:
         plan = await self.plan(request, allow_paid=allow_paid)
         task_id = str(uuid4())
         if not plan["within_budget"]:
             return OrchestrationResponse(
                 status=TaskStatus.SKIPPED,
-                results=[TaskResult(task_id=task_id, status=TaskStatus.SKIPPED, error=plan["reason"])],
+                results=[
+                    TaskResult(
+                        task_id=task_id,
+                        status=TaskStatus.SKIPPED,
+                        error=plan["reason"],
+                    )
+                ],
                 total_estimated_cost_eur=0.0,
                 selected_providers=[],
             )
 
         async with self._global_limit:
             # Only deterministic local capabilities execute in this prototype.
-            # External LLM adapters must not be presented as successful before implemented.
+            # External LLM adapters are not reported as successful before implementation.
             if plan["provider_id"] != "local.rules":
                 return OrchestrationResponse(
                     status=TaskStatus.SKIPPED,
-                    results=[TaskResult(
-                        task_id=task_id, status=TaskStatus.SKIPPED,
-                        error="Provider adapter is not implemented yet."
-                    )],
+                    results=[
+                        TaskResult(
+                            task_id=task_id,
+                            status=TaskStatus.SKIPPED,
+                            error="Provider adapter is not implemented yet.",
+                        )
+                    ],
                     total_estimated_cost_eur=0.0,
                     selected_providers=[plan["provider_id"]],
                 )
+
             output = self._run_local_rule(request)
             return OrchestrationResponse(
                 status=TaskStatus.SUCCEEDED,
-                results=[TaskResult(
-                    task_id=task_id, status=TaskStatus.SUCCEEDED,
-                    provider_id="local.rules", output=output, estimated_cost_eur=0.0
-                )],
+                results=[
+                    TaskResult(
+                        task_id=task_id,
+                        status=TaskStatus.SUCCEEDED,
+                        provider_id="local.rules",
+                        output=output,
+                        estimated_cost_eur=0.0,
+                    )
+                ],
                 total_estimated_cost_eur=0.0,
                 selected_providers=["local.rules"],
             )
