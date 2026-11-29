@@ -1,0 +1,1 @@
+"""Provider catalogue and adapters."""
