@@ -41,6 +41,16 @@ def test_auth_me_requires_bearer_token():
     assert response.status_code == 401
 
 
+def test_invalid_supabase_access_token_is_rejected():
+    with TestClient(app) as test_client:
+        test_client.app.state.supabase_gateway = FakeSupabaseGateway()
+        response = test_client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": "Bearer invalid-token"},
+        )
+    assert response.status_code == 401
+
+
 def test_health_reports_optional_integrations():
     response = client.get("/health")
     assert response.status_code == 200

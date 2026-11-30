@@ -1,6 +1,6 @@
 # MIE Engineering Roadmap
 
-## V1.0 — Prototype foundation (completed on DEV)
+## V1.0 — Prototype foundation
 - FastAPI, provider registry, cost-aware planning, local task execution, capsule model, SHA-256 fingerprint and initial CI.
 
 ## V1.1 — Supabase + hybrid deployment foundation (in progress)
@@ -11,19 +11,21 @@
 - Redis-compatible queue/cache; local Redis for development.
 - GitHub repository intended to be private.
 
-**Prepared**
+**Implemented in DEV**
 - Supabase Auth gateway verifies caller access tokens using Auth /user.
+- User-scoped PostgREST requests forward the original caller token, allowing database RLS to evaluate identity.
 - Environment-based Supabase config; no service-role key in application configuration.
+- Initial tenant/project API: list/create tenant, list/create project under tenant.
 - Tenant schema and RLS baseline: tenant, membership, project, source, document, version, chunk, capsule, job, provider-reference, usage and audit tables.
 - Owner bootstrap trigger and private Storage bucket/path policies.
 - Dockerfile, Compose API + Redis, setup/security/deployment runbooks.
+- CI runs Ruff and pytest on pushes and pull requests.
 
 **V1.1 exit criteria**
-- Confirm dedicated Supabase DEV project; inspect current schema/migrations.
-- Generate migration with Supabase CLI; run locally, review advisors, deploy to DEV.
-- Implement tenant-scoped repositories/CRUD and two-user, two-tenant isolation tests.
-- Implement secure invitations and role management.
-- Implement durable worker, leases, retries, idempotency and authenticated worker API.
+- Confirm dedicated Supabase DEV project; inspect current schema/migrations and apply reviewed SQL baseline.
+- Add two-user/two-tenant database integration tests against a real local Supabase stack.
+- Implement invitations and member role management, tenant-aware audit writes and usage metering.
+- Implement durable worker service, leases, retries, idempotency and authenticated worker API.
 - Implement private storage upload/download, signed URLs and deletion workflows.
 - Change GitHub visibility to private and protect DEV/main.
 
