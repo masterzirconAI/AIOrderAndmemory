@@ -5,12 +5,17 @@ import httpx
 from mie.core.config import settings
 
 
-class SupabaseGateway:
-    """Minimal Supabase Auth gateway using a publishable key and user JWTs.
+class SupabaseAPIError(Exception):
+    def __init__(self, status_code: int):
+        self.status_code = status_code
+        super().__init__(f"Supabase API returned HTTP {status_code}.")
 
-    User-scoped database operations must forward the caller's access token so
-    Postgres RLS evaluates the end-user identity. A privileged service-role
-    key is intentionally not used by this gateway.
+
+class SupabaseGateway:
+    """Supabase Auth and user-scoped PostgREST access.
+
+    All database requests forward the caller's access token. Postgres RLS
+    remains the authorization boundary. A service-role key is never used.
     """
 
     def __init__(self, project_url: str, publishable_key: str, timeout_seconds: int = 15):
@@ -19,6 +24,32 @@ class SupabaseGateway:
             headers={"apikey": publishable_key, "Accept": "application/json"},
             timeout=timeout_seconds,
         )
+
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        access_token: str,
+        *,
+        params: dict | None = None,
+        json_body: dict | None = None,
+        representation: bool = False,
+    ):
+        headers = {"Authorization": f"Bearer {access_token}"}
+        if representation:
+            headers["Prefer"] = "return=representation"
+        response = await self._client.request(
+            method,
+            path,
+            headers=headers,
+            params=params,
+            json=json_body,
+        )
+        if response.is_error:
+            raise SupabaseAPIError(response.status_code)
+        if response.status_code == 204 or not response.content:
+            return []
+        return response.json()
 
     async def get_user(self, access_token: str) -> dict | None:
         response = await self._client.get(
@@ -33,10 +64,61 @@ class SupabaseGateway:
         user_id = user.get("id") if isinstance(user, dict) else None
         if not user_id:
             return None
-
-        # Authorization roles must come from database membership records,
-        # not user-editable user_metadata fields.
         return {"id": user_id, "email": user.get("email")}
+
+    async def list_tenants(self, access_token: str) -> list[dict]:
+        return await self._request(
+            "GET",
+            "/rest/v1/mie_tenants",
+            access_token,
+            params={"select": "id,slug,display_name,created_at", "order": "created_at.asc"},
+        )
+
+    async def create_tenant(
+        self, access_token: str, *, slug: str, display_name: str
+    ) -> dict:
+        rows = await self._request(
+            "POST",
+            "/rest/v1/mie_tenants",
+            access_token,
+            params={"select": "id,slug,display_name,created_at"},
+            json_body={"slug": slug, "display_name": display_name},
+            representation=True,
+        )
+        return rows[0] if rows else {}
+
+    async def list_projects(self, access_token: str, *, tenant_id: str) -> list[dict]:
+        return await self._request(
+            "GET",
+            "/rest/v1/mie_projects",
+            access_token,
+            params={
+                "select": "id,tenant_id,name,description,status,created_at,updated_at",
+                "tenant_id": f"eq.{tenant_id}",
+                "order": "created_at.asc",
+            },
+        )
+
+    async def create_project(
+        self,
+        access_token: str,
+        *,
+        tenant_id: str,
+        name: str,
+        description: str | None = None,
+    ) -> dict:
+        body = {"tenant_id": tenant_id, "name": name}
+        if description is not None:
+            body["description"] = description
+        rows = await self._request(
+            "POST",
+            "/rest/v1/mie_projects",
+            access_token,
+            params={"select": "id,tenant_id,name,description,status,created_at,updated_at"},
+            json_body=body,
+            representation=True,
+        )
+        return rows[0] if rows else {}
 
     async def aclose(self) -> None:
         await self._client.aclose()
